@@ -1,0 +1,14 @@
+10:16:59 zero-shot
+english: agreement 53.0% on 700 leads, keep precision 52.8%, reject recall 3.3%, ECE 0.171, 5.71 ms per lead
+10:17:09 train ft-100 on 100 rows
+10:20:16 trained ft-100 in 187s
+runs/ft-100: agreement 89.1% on 700 leads, keep precision 91.5%, reject recall 91.0%, ECE 0.042, 5.59 ms per lead
+10:20:25 train ft-200 on 200 rows
+10:24:33 trained ft-200 in 248s
+runs/ft-200: agreement 91.6% on 700 leads, keep precision 95.6%, reject recall 95.5%, ECE 0.098, 5.59 ms per lead
+10:24:43 train ft-400 on 400 rows
+10:28:55 trained ft-400 in 252s
+runs/ft-400: agreement 94.3% on 700 leads, keep precision 96.6%, reject recall 96.4%, ECE 0.079, 5.58 ms per lead
+10:29:04 train ft-800 on 800 rows
+10:32:30 trained ft-800 in 206s
+runs/ft-800: agreement 95.9% on 700 leads, keep precision 97.7%, reject recall 97.6%, ECE 0.082, 5.6 ms per lead

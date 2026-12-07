@@ -1,0 +1,10 @@
+{
+  "id": "decision_maker",
+  "instructions": "We sell a service to small businesses. Does this person own or run their own business (founder, owner, partner or principal of their own firm, or a solo practice under their own name or brand), so they can decide to buy for it themselves?",
+  "criteria": {
+    "keep": "owns or runs their own business or independent practice and can sign off on buying for it",
+    "reject": "an employee of someone else's company, a student, job seeker or hobbyist, or no clear sign they own a business"
+  },
+  "positive": "keep",
+  "negative": "reject"
+}

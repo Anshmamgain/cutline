@@ -1,0 +1,17 @@
+# Real leads are personal data. Only the fictional demo set is tracked.
+data/*
+!data/demo/
+# Weights and runs stay out of git (they go in a GitHub release).
+runs/
+*.safetensors
+# Local state and secrets
+.laya-box
+.env
+.env.*
+*.pem
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# Private names for the leak scan. Never committed.
+.private-names

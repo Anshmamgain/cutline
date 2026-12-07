@@ -1,0 +1,10 @@
+Cutline
+Copyright 2026 Ansh Mamgain
+
+This project trains and uses Laya, a decision model by Convai Innovations
+(https://huggingface.co/convaiinnovations/laya, https://github.com/NandhaKishorM/laya),
+licensed under the Apache License 2.0. Laya's code and weights are not included
+in this repository; they are installed from PyPI ("laya") and the Hugging Face Hub.
+
+The demo leads in data/demo/ are fictional. Claude wrote them for this dataset.
+Any match to a real person is a coincidence.

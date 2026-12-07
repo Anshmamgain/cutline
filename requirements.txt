@@ -1,0 +1,4 @@
+# Laptop side: labelling, splitting, calibrating.
+anthropic>=2.0
+numpy>=1.26
+# The GPU box installs Laya itself (scripts/remote_setup.sh): pip install laya

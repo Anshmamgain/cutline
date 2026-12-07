@@ -1,0 +1,9 @@
+{
+  "model": "claude-opus-5-5",
+  "effort": "low",
+  "leads": 30,
+  "sequential": true,
+  "median_s": 2.44,
+  "mean_s": 2.86,
+  "p90_s": 5.09
+}
