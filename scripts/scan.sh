@@ -6,9 +6,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 fail=0
-echo "1/4 gitleaks: working tree"
-gitleaks detect --no-git --source . --redact --no-banner -l warn \
-  --exclude-path ".venv" 2>/dev/null || { echo "  FAIL: gitleaks found secrets in files"; fail=1; }
+echo "1/4 gitleaks: the files git would publish"
+tree=$(mktemp -d)
+git ls-files -co --exclude-standard | rsync -a --files-from=- . "$tree/"
+gitleaks detect --no-git --source "$tree" --redact --no-banner -l warn || { echo "  FAIL: gitleaks found secrets in files"; fail=1; }
+rm -rf "$tree"
 echo "2/4 gitleaks: git history"
 if git rev-parse HEAD >/dev/null 2>&1; then
   gitleaks detect --source . --redact --no-banner -l warn || { echo "  FAIL: gitleaks found secrets in history"; fail=1; }
@@ -26,7 +28,7 @@ else
   echo "  (no .private-names file, skipped)"
 fi
 echo "4/4 keys, AWS ids, emails"
-files=$(git ls-files -co --exclude-standard)
+files=$(git ls-files -co --exclude-standard | grep -v '^scripts/scan.sh$')
 if echo "$files" | xargs grep -n -E "sk-ant-[A-Za-z0-9_-]{10,}|AKIA[0-9A-Z]{16}|aws_secret_access_key|ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|\b[0-9]{12}\b.*(account|arn)|arn:aws:[a-z0-9-]+:[a-z0-9-]*:[0-9]{12}" 2>/dev/null; then
   echo "  FAIL: a key or AWS account id"; fail=1
 fi
