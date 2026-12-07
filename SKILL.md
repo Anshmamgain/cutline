@@ -123,9 +123,14 @@ python scripts/calibrate.py --preds results/ft.preds.jsonl --out results/gates.j
 
 1. **Match the scores.** A two-number fit (Platt scaling) maps Laya's raw score to a probability
    that means what it says: of the leads it scores 0.9, about 90% get the same answer from Claude.
-2. **Set the gate.** Laya keeps a lead alone at or above `t_keep`, drops it alone at or below
-   `t_reject`, and sends the rest to Claude. Both lines are the widest that still agree with
-   Claude at the target.
+2. **Set the gate.** One confidence line: Laya keeps a lead alone at or above `t_keep`, drops it
+   alone at or below `t_reject` (= 1 - `t_keep`), and sends the rest to Claude. The line is the
+   lowest one at which the leads Laya judges alone still agree with Claude at the target.
+
+Ask the user what bar they need. The output also lists 97%, 98% and 99% (`--also`), so they can
+see the trade. On the demo: 98% lets Laya take 94% of leads, 99% lets it take 70%. Keep the bar
+below how often Claude agrees with itself on their leads (the optional second label pass); on
+real leads that was 94.5%, so a 99% bar there leaves Laya almost nothing.
 
 Report the **cross-fitted** numbers to the user (fit on half the held-out rows, scored on the
 other half, 200 times): "Laya judges X% of leads alone at Y% agreement with Claude." Never quote

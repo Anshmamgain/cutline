@@ -12,3 +12,8 @@ runs/ft-400: agreement 94.3% on 700 leads, keep precision 96.6%, reject recall 9
 10:29:04 train ft-800 on 800 rows
 10:32:30 trained ft-800 in 206s
 runs/ft-800: agreement 95.9% on 700 leads, keep precision 97.7%, reject recall 97.6%, ECE 0.082, 5.6 ms per lead
+10:32:39 train ft-full on 1843 rows
+18:01:04 train ft-full on 1843 rows
+18:05:29 trained ft-full in 265s
+runs/ft-full: agreement 96.3% on 700 leads, keep precision 97.5%, reject recall 97.3%, ECE 0.082, 5.66 ms per lead
+18:05:39 curve done

@@ -1,0 +1,44 @@
+{
+  "n": 700,
+  "agreement": 0.53,
+  "keep_precision": 0.5278592375366569,
+  "keep_recall": 0.9809264305177112,
+  "reject_recall": 0.03303303303303303,
+  "rejects_let_through": 322,
+  "claude_keep_rate": 0.5242857142857142,
+  "ece": 0.1708671428571428,
+  "coverage_curve": [
+    {
+      "share": 1.0,
+      "rows": 700,
+      "agreement": 0.53
+    },
+    {
+      "share": 0.9,
+      "rows": 630,
+      "agreement": 0.5365079365079365
+    },
+    {
+      "share": 0.8,
+      "rows": 560,
+      "agreement": 0.5321428571428571
+    },
+    {
+      "share": 0.7,
+      "rows": 490,
+      "agreement": 0.5142857142857142
+    },
+    {
+      "share": 0.6,
+      "rows": 420,
+      "agreement": 0.5214285714285715
+    },
+    {
+      "share": 0.5,
+      "rows": 350,
+      "agreement": 0.5142857142857142
+    }
+  ],
+  "model": "english",
+  "ms_per_lead": 5.71
+}

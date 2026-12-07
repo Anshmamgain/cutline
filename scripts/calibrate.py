@@ -6,9 +6,10 @@ Two steps, both fitted on held-out leads that Laya never trained on:
 1. Match the scores. A small logistic fit (Platt scaling) maps Laya's raw P(keep) to a
    probability that means what it says: of the leads Laya scores 0.9, about 90% get
    the same answer from Claude.
-2. Set the gate. Laya keeps a lead on its own when the matched score is at or above
-   t_keep, rejects it on its own at or below t_reject, and sends everything between to
-   Claude. Both lines are the widest ones that still agree with Claude at the target rate.
+2. Set the gate. One confidence line c: Laya keeps a lead alone when the matched score is
+   at or above c, drops it alone at or below 1 - c, and sends everything between to Claude.
+   c is the lowest line at which the leads Laya judges alone still agree with Claude at the
+   target rate, so Laya takes as many leads as it can at that bar.
 
 The honest number is the cross-fitted one: fit on a random half of the held-out leads,
 score the other half, repeat. The gate in gates.json is then fitted on all of them.
@@ -60,40 +61,36 @@ def apply_platt(p, ab):
     return 1 / (1 + np.exp(-(a * logit(p) + b)))
 
 
-def best_line(q, y, side, target):
-    """Widest threshold whose auto rows on this side agree with Claude at >= target.
+def best_conf(q, y, target):
+    """Lowest confidence line c (>= 0.5) whose rows with max(q, 1-q) >= c agree with Claude at >= target.
 
-    side 'keep': auto-keep rows with q >= t. side 'reject': auto-reject rows with q <= t.
-    Returns (t, n_auto) or (None, 0).
+    Returns c, or None when even the most confident rows miss the target.
     """
-    order = np.argsort(-q) if side == "keep" else np.argsort(q)
-    right = (y[order] == 1) if side == "keep" else (y[order] == 0)
-    hits = np.cumsum(right)
+    conf = np.maximum(q, 1 - q)
+    right = (q >= 0.5) == (y == 1)
+    order = np.argsort(-conf)
+    cs, hits = conf[order], np.cumsum(right[order])
     n = np.arange(1, len(q) + 1)
-    ok = hits / n >= target
-    # A line can only sit between two different scores, so skip ties.
-    qs = q[order]
-    best = (None, 0)
+    best = None
     for k in range(len(q)):
-        if ok[k] and (k + 1 == len(q) or qs[k + 1] != qs[k]):
-            best = (float(qs[k]), int(k + 1))
+        # a line can only sit between two different confidences, so skip ties
+        if hits[k] / n[k] >= target and (k + 1 == len(q) or cs[k + 1] != cs[k]):
+            best = float(cs[k])
     return best
 
 
 def fit_gate(p, y, target):
     ab = fit_platt(p, y)
-    q = apply_platt(p, ab)
-    t_keep, _ = best_line(q, y, "keep", target)
-    t_rej, _ = best_line(q, y, "reject", target)
-    if t_keep is not None and t_rej is not None and t_rej >= t_keep:
-        t_rej = None  # the two sides overlap; let the keep line decide
-    return {"platt": ab, "t_keep": t_keep, "t_reject": t_rej}
+    c = best_conf(apply_platt(p, ab), y, target)
+    if c is None:
+        return {"platt": ab, "t_keep": None, "t_reject": None}
+    return {"platt": ab, "t_keep": c, "t_reject": 1.0 - c}
 
 
 def route(p, gate):
     q = apply_platt(p, gate["platt"])
     auto_keep = q >= gate["t_keep"] if gate["t_keep"] is not None else np.zeros_like(q, bool)
-    auto_rej = q <= gate["t_reject"] if gate["t_reject"] is not None else np.zeros_like(q, bool)
+    auto_rej = (q <= gate["t_reject"]) & ~auto_keep if gate["t_reject"] is not None else np.zeros_like(q, bool)
     return q, auto_keep, auto_rej
 
 
@@ -132,6 +129,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--question", default=lj.DEFAULT_QUESTION)
     ap.add_argument("--target", type=float, default=0.95, help="agreement with Claude to hold on the leads Laya judges alone")
+    ap.add_argument("--also", default="0.97,0.98,0.99", help="more targets to report (cross-fitted), comma-separated")
     ap.add_argument("--splits", type=int, default=200)
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
@@ -159,14 +157,26 @@ def main():
     # A line fitted on some rows looks a little better on them than on new rows. So fit the
     # line a little stricter than the target, by the smallest margin that holds the target
     # on the half it was not fitted on.
-    for margin in (0.0, 0.005, 0.01, 0.015, 0.02, 0.03, 0.04):
-        fit_target = min(0.999, a.target + margin)
-        cross = crossfit(fit_target)
-        if (mean(cross, "agreement_on_auto") or 0) >= a.target:
-            break
+    def solve(target):
+        for margin in (0.0, 0.005, 0.01, 0.015, 0.02, 0.03, 0.04):
+            fit_target = min(0.999, target + margin)
+            cross = crossfit(fit_target)
+            if (mean(cross, "agreement_on_auto") or 0) >= target:
+                break
+        return fit_target, cross
 
+    def summary(target, cross):
+        return {k: mean(cross, k) for k in cross[0]} | {
+            "splits": a.splits,
+            "target_held_share": round(float(np.mean([(c["agreement_on_auto"] or 0) >= target for c in cross])), 3)}
+
+    fit_target, cross = solve(a.target)
     gate = fit_gate(p, y, fit_target)
     q_all = apply_platt(p, gate["platt"])
+    by_target = []
+    for t in sorted({a.target, *[float(x) for x in a.also.split(",") if x.strip()]}):
+        ft, cr = solve(t)
+        by_target.append({"target": t, "fit_target": round(ft, 4)} | summary(t, cr))
     result = {
         "question": q["id"],
         "positive": q["positive"],
@@ -177,8 +187,9 @@ def main():
         "t_keep": gate["t_keep"],
         "t_reject": gate["t_reject"],
         "on_fit_rows": score_gate(p, y, gate),
-        "cross_fitted": {k: mean(cross, k) for k in cross[0]} | {"splits": a.splits,
-                         "target_held_share": round(float(np.mean([(c["agreement_on_auto"] or 0) >= a.target for c in cross])), 3)},
+        "cross_fitted": summary(a.target, cross),
+        "by_target": by_target,
+        "raw_agreement": round(float(((p >= 0.5) == (y == 1)).mean()), 4),
         "ece_raw": round(lj.ece([{"p": float(x), "claude": q["positive"] if t else q["negative"]} for x, t in zip(p, y)], q["positive"]), 4),
         "ece_matched": round(lj.ece([{"p": float(x), "claude": q["positive"] if t else q["negative"]} for x, t in zip(q_all, y)], q["positive"]), 4),
         "reliability_raw": reliability(p, y),
@@ -188,6 +199,8 @@ def main():
     with open(a.out, "w") as fh:
         json.dump(result, fh, indent=2)
     cf = result["cross_fitted"]
+    for b in by_target:
+        print(f"  at {b['target']:.0%}: Laya judges {b['coverage']:.1%} alone at {b['agreement_on_auto']:.1%} agreement")
     print(
         f"gate at {a.target:.0%}: Laya judges {cf['coverage']:.1%} of leads alone at "
         f"{cf['agreement_on_auto']:.1%} agreement with Claude (cross-fitted, {a.splits} splits). "
