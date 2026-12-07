@@ -112,7 +112,9 @@ idle=\$(( (\$(date +%s) - \$(stat -c %Y \$STAMP)) / 60 ))
 exit 0
 IDLE
 chmod +x /usr/local/bin/laya-idle
-echo "*/5 * * * * root /usr/local/bin/laya-idle" > /etc/cron.d/laya-idle
+# Reset the idle clock on every boot, so a restarted box does not stop itself at once.
+printf '@reboot root touch /var/tmp/laya-last-busy\n*/5 * * * * root /usr/local/bin/laya-idle\n' > /etc/cron.d/laya-idle
+touch /var/tmp/laya-last-busy
 EOF
 }
 
